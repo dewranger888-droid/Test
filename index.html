@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f0f13">
+<title>Budget v3</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f0f13;color:#f0ede8;min-height:100vh;max-width:430px;margin:0 auto;padding-bottom:20px}
+input,button,select,textarea{font-family:inherit}
+button{cursor:pointer;border:none;outline:none}
+button:active{opacity:.75}
+select{cursor:pointer;outline:none}
+.top-tabs{display:flex;background:#0f0f13;border-bottom:2px solid #1e1e28;position:sticky;top:0;z-index:20}
+.top-tab{flex:1;padding:13px;font-size:14px;font-weight:700;background:none;color:#555;border-bottom:2px solid transparent;margin-bottom:-2px}
+.top-tab.on{color:#f0ede8;border-bottom-color:#f0ede8}
+.nav{display:flex;gap:6px;padding:10px 14px;overflow-x:auto;position:sticky;top:48px;background:#0f0f13;z-index:10;border-bottom:1px solid #1e1e28}
+.nav::-webkit-scrollbar{display:none}
+.nav button{padding:7px 13px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap;flex-shrink:0}
+.nav button.on{background:#f0ede8;color:#0f0f13}
+.nav button:not(.on){background:#1e1e28;color:#777}
+.view{display:none;padding:14px}
+.view.on{display:block}
+.card{background:#1e1e28;border-radius:14px;padding:14px;margin-bottom:12px}
+.bar-wrap{height:7px;background:#0f0f13;border-radius:99px;overflow:hidden}
+.bar{height:100%;border-radius:99px;transition:width .3s;min-width:0}
+input,select,textarea{width:100%;background:#0f0f13;border:1px solid #2a2a35;color:#f0ede8;border-radius:10px;padding:11px 13px;font-size:15px;margin-bottom:10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#555}
+.big-inp{font-size:24px;font-weight:700}
+select option{background:#1e1e28}
+.main-btn{width:100%;padding:13px;border-radius:12px;font-size:15px;font-weight:700;color:#fff}
+.quick{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.quick button{padding:6px 14px;border-radius:99px;background:#0f0f13;color:#999;font-size:13px;border:1px solid #2a2a35}
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.cat-btn{padding:10px 4px;border-radius:12px;background:#1e1e28;border:2px solid transparent;font-size:13px;font-weight:600;color:#666;text-align:center}
+.cat-btn .rem{font-size:11px;margin-top:3px;font-weight:400}
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 13px;background:#1e1e28;border-radius:10px;margin-bottom:6px}
+.del{background:none;color:#444;font-size:20px;padding:0 6px;line-height:1}
+.seg{display:flex;gap:8px;margin-bottom:12px}
+.seg button{flex:1;padding:9px;border-radius:10px;font-size:13px;font-weight:600;background:#0f0f13;color:#666;border:1px solid #2a2a35}
+.seg button.on{background:#f0ede8;color:#0f0f13;border-color:#f0ede8}
+.lbl{font-size:12px;color:#666;margin-bottom:6px;margin-top:2px}
+#toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:99px;font-size:14px;font-weight:600;color:#fff;z-index:999;pointer-events:none;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.5);opacity:0;transition:opacity .25s}
+#undo-bar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#333;color:#f0ede8;padding:10px 18px;border-radius:99px;font-size:13px;display:none;align-items:center;gap:12px;z-index:50;box-shadow:0 4px 20px rgba(0,0,0,.5);white-space:nowrap}
+#undo-bar button{background:#f0ede8;color:#0f0f13;padding:5px 14px;border-radius:99px;font-size:13px;font-weight:700}
+#modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:flex-end;justify-content:center}
+#modal-bg.on{display:flex}
+#modal-box{background:#1e1e28;border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:430px;max-height:92vh;overflow-y:auto}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div id="undo-bar"><span id="undo-msg">ยกเลิกการกระทำ</span><button onclick="undo()">↩ Undo</button></div>
+<div id="modal-bg" onclick="closeModal(event)"><div id="modal-box"><div id="modal-content"></div></div></div>
+
+<div class="top-tabs">
+  <button class="top-tab on" onclick="switchTop('monthly',this)">📅 Monthly</button>
+  <button class="top-tab" onclick="switchTop('saving',this)">🏦 Saving</button>
+  <button onclick="showChangelog()" style="background:none;color:#555;font-size:13px;font-weight:700;padding:13px 12px;border:none;white-space:nowrap">ⓘ</button>
+</div>
+
+<!-- MONTHLY -->
+<div id="section-monthly">
+  <div style="padding:16px 14px 8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
+      <div style="font-size:11px;color:#555;letter-spacing:2px">เดือนนี้</div>
+      <button onclick="openSettings()" style="background:none;color:#555;font-size:18px;padding:2px 6px">⚙️</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div id="h-rem" style="font-size:34px;font-weight:700">฿0</div>
+        <div id="h-sub" style="font-size:12px;color:#666;margin-top:2px"></div>
+      </div>
+      <div id="h-inc" style="display:none;background:#22c55e18;border:1px solid #22c55e33;border-radius:10px;padding:6px 12px;text-align:right">
+        <div style="font-size:11px;color:#22c55e">รายได้เสริม</div>
+        <div id="h-inc-amt" style="font-size:15px;font-weight:700;color:#22c55e"></div>
+      </div>
+    </div>
+    <div style="margin-top:10px" class="bar-wrap">
+      <div id="h-bar" class="bar" style="width:0%;background:linear-gradient(90deg,#f97316,#a855f7)"></div>
+    </div>
+  </div>
+  <div class="nav" id="nav-monthly">
+    <button class="on" onclick="goM('m-dash',this)">🏠 หลัก</button>
+    <button onclick="goM('m-add',this)">➕ เพิ่ม</button>
+    <button onclick="goM('m-loans',this)">🤝 ยืม</button>
+    <button onclick="goM('m-income',this)">💵 รายได้</button>
+    <button onclick="goM('m-recur',this)">🔁 ประจำ</button>
+    <button onclick="goM('m-hist',this)">📋 ประวัติ</button>
+  </div>
+
+  <div id="m-dash" class="view on">
+    <!-- กิน daily auto-carry card -->
+    <div class="card" id="gin-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div>
+          <div style="font-size:12px;color:#666;margin-bottom:2px">🍚 กิน — วันนี้</div>
+          <div style="font-size:21px;font-weight:700">฿<span id="d-s">0</span> <span style="font-size:13px;color:#555;font-weight:400">/ <span id="d-b">160</span></span></div>
+        </div>
+        <div style="text-align:right">
+          <div id="d-carry" style="font-size:11px;margin-bottom:2px"></div>
+          <div id="d-diff" style="font-size:22px;font-weight:700;color:#22c55e">+160</div>
+          <div id="d-lbl" style="font-size:11px;color:#555">เหลือวันนี้</div>
+        </div>
+      </div>
+      <div class="bar-wrap"><div id="d-bar" class="bar" style="width:0%;background:#f97316"></div></div>
+      <div style="margin-top:8px;font-size:11px;color:#555;text-align:center">carry คำนวณอัตโนมัติทุกวัน</div>
+    </div>
+    <div class="dash-grid" id="dc"></div>
+    <div id="pend" style="margin-top:10px;display:none">
+      <div style="font-size:12px;color:#666;margin-bottom:8px">🤝 ค้างอยู่</div>
+      <div id="pend-list"></div>
+    </div>
+    <button onclick="openClose()" style="margin-top:6px;width:100%;padding:11px;border-radius:12px;background:#1e1e28;color:#888;font-size:13px;font-weight:600;border:1px solid #2a2a35">📦 ปิดเดือน / Export</button>
+  </div>
+
+  <div id="m-add" class="view">
+    <div style="font-size:15px;font-weight:600;margin-bottom:12px">เพิ่มรายการ</div>
+    <div class="cat-grid" id="cg"></div>
+    <div class="card">
+      <div class="lbl">ชื่อรายการ</div>
+      <input id="a-name" placeholder="เช่น ข้าวเที่ยง">
+      <div class="lbl">จำนวนเงิน</div>
+      <input id="a-amt" class="big-inp" type="number" placeholder="0" inputmode="decimal">
+      <div class="quick">
+        <button onclick="qa(20)">20</button><button onclick="qa(30)">30</button>
+        <button onclick="qa(35)">35</button><button onclick="qa(40)">40</button>
+        <button onclick="qa(45)">45</button><button onclick="qa(50)">50</button>
+        <button onclick="qa(100)">100</button>
+      </div>
+      <div id="split-wrap" style="display:none;margin-bottom:10px">
+        <div style="background:#22c55e12;border:1px solid #22c55e30;border-radius:10px;padding:10px 12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-size:13px;color:#22c55e;font-weight:600">💰 บันทึกเข้า Saving ด้วย</div>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+              <input type="checkbox" id="split-check" onchange="toggleSplit()" style="width:auto;margin:0;accent-color:#22c55e">
+              <span style="font-size:13px;color:#666">เปิด</span>
+            </label>
+          </div>
+          <div id="split-detail" style="display:none">
+            <div style="font-size:12px;color:#666;margin-bottom:6px">สัดส่วนเข้า Saving (%)</div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <input type="range" id="split-pct" min="0" max="100" value="50" oninput="updateSplitLabel()" style="flex:1;margin:0;padding:0;height:4px;accent-color:#22c55e">
+              <span id="split-lbl" style="font-size:14px;font-weight:700;color:#22c55e;min-width:80px;text-align:right">50% → 0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="lbl" style="margin:0">วันที่</div>
+        <button id="date-toggle" onclick="toggleDatePicker()" style="background:#0f0f13;color:#888;font-size:12px;padding:5px 12px;border-radius:99px;border:1px solid #2a2a35">วันนี้ ▾</button>
+      </div>
+      <div id="date-picker-wrap" style="display:none;margin-bottom:10px">
+        <input id="a-date" type="date" style="margin-bottom:0">
+      </div>
+      <button id="a-btn" class="main-btn" onclick="addTx()" style="background:#f97316">✓ เพิ่มรายการ</button>
+    </div>
+    <div id="recent"></div>
+  </div>
+
+  <div id="m-loans" class="view">
+    <div style="font-size:15px;font-weight:600;margin-bottom:12px">เงินยืม</div>
+    <div class="card">
+      <div class="seg">
+        <button id="lo-btn" class="on" onclick="setLT('out')">ให้คนอื่นยืม</button>
+        <button id="li-btn" onclick="setLT('in')">เราขอยืม</button>
+      </div>
+      <input id="l-name" placeholder="ชื่อคน">
+      <input id="l-amt" class="big-inp" type="number" placeholder="จำนวนเงิน" inputmode="decimal">
+      <button id="l-btn" class="main-btn" onclick="addLoan()" style="background:#f97316">✓ บันทึก</button>
+    </div>
+    <div id="loan-list"></div>
+  </div>
+
+  <div id="m-income" class="view">
+    <div style="font-size:15px;font-weight:600;margin-bottom:12px">รายได้เสริม</div>
+    <div class="card">
+      <input id="i-name" placeholder="ที่มา เช่น ล้างจาน, ขายของ">
+      <input id="i-amt" class="big-inp" type="number" placeholder="จำนวนเงิน" inputmode="decimal">
+      <button class="main-btn" onclick="addInc()" style="background:#22c55e">✓ เพิ่มรายได้</button>
+    </div>
+    <div id="i-total-box" style="display:none;background:#22c55e10;border:1px solid #22c55e25;border-radius:14px;padding:14px;margin-bottom:12px">
+      <div style="font-size:12px;color:#22c55e;margin-bottom:2px">รวมเดือนนี้</div>
+      <div id="i-total" style="font-size:26px;font-weight:700;color:#22c55e"></div>
+    </div>
+    <div id="inc-list"></div>
+  </div>
+
+  <!-- RECURRING -->
+  <div id="m-recur" class="view">
+    <div style="font-size:15px;font-weight:600;margin-bottom:4px">🔁 รายการประจำ</div>
+    <div style="font-size:12px;color:#666;margin-bottom:12px">ตั้งรายการที่ต้องจ่ายทุกเดือน กดเพิ่มเข้า monthly ได้ทีเดียว</div>
+    <div class="card">
+      <div class="lbl">ชื่อรายการ</div>
+      <input id="r-name" placeholder="เช่น เน็ตมือถือ, YouTube Premium">
+      <div class="lbl">จำนวนเงิน</div>
+      <input id="r-amt" class="big-inp" type="number" placeholder="0" inputmode="decimal">
+      <div class="lbl">หมวดหมู่</div>
+      <select id="r-cat" style="margin-bottom:10px"></select>
+      <div class="lbl">วันที่ครบกำหนด (ของเดือน)</div>
+      <input id="r-day" type="number" placeholder="เช่น 1, 15, 28" min="1" max="31">
+      <button class="main-btn" onclick="addRecur()" style="background:#6366f1">✓ บันทึกรายการประจำ</button>
+    </div>
+    <div id="recur-list"></div>
+  </div>
+
+  <div id="m-hist" class="view">
+    <div style="font-size:15px;font-weight:600;margin-bottom:12px">ประวัติทั้งหมด</div>
+    <div class="card" id="hist-sum"></div>
+    <div id="hist-tx" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<!-- SAVING -->
+<div id="section-saving" style="display:none">
+  <div style="padding:16px 14px 8px">
+    <div style="font-size:11px;color:#555;letter-spacing:2px;margin-bottom:4px">เงินเก็บสะสม</div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div>
+        <div id="sv-total" style="font-size:38px;font-weight:700;color:#22c55e">฿0</div>
+        <div style="font-size:12px;color:#666;margin-top:2px">สะสมทั้งหมด</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:#555">เดือนนี้เก็บได้</div>
+        <div id="sv-this-month" style="font-size:20px;font-weight:700;color:#22c55e">+0</div>
+      </div>
+    </div>
+    <div id="sv-goal-wrap" style="margin-top:12px;display:none">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#555;margin-bottom:4px">
+        <span>เป้าหมาย</span><span id="sv-goal-pct"></span>
+      </div>
+      <div class="bar-wrap"><div id="sv-goal-bar" class="bar" style="width:0%;background:#22c55e"></div></div>
+    </div>
+  </div>
+  <div class="nav" id="nav-saving">
+    <button class="on" onclick="goSV('sv-dash',this)">🏦 ภาพรวม</button>
+    <button onclick="goSV('sv-add',this)">➕ เพิ่ม/ถอน</button>
+    <button onclick="goSV('sv-hist',this)">📋 ประวัติ</button>
+    <button onclick="goSV('sv-goal',this)">🎯 เป้าหมาย</button>
+    <button onclick="goSV('sv-export',this)">📤 Export</button>
+  </div>
+  <div id="sv-dash" class="view on">
+    <div class="card" style="border:1px solid #22c55e25">
+      <div style="font-size:13px;color:#22c55e;font-weight:600;margin-bottom:10px">📅 เดือนนี้ — หมวด เก็บ</div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:13px;color:#888">Budget เก็บ</span><span id="sv-keb-budget" style="font-size:14px;font-weight:600">0</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:13px;color:#888">ใช้จาก เก็บ</span><span id="sv-keb-spent" style="font-size:14px;font-weight:600;color:#f97316">0</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+        <span style="font-size:13px;color:#888">เก็บสุทธิ</span><span id="sv-keb-net" style="font-size:16px;font-weight:700;color:#22c55e">0</span>
+      </div>
+      <div class="bar-wrap"><div id="sv-keb-bar" class="bar" style="width:0%;background:#22c55e"></div></div>
+    </div>
+    <div class="card" style="border:1px solid #22c55e25">
+      <div style="font-size:13px;color:#22c55e;font-weight:600;margin-bottom:10px">💳 ยอดเงินในธนาคาร</div>
+      <div style="font-size:12px;color:#666;margin-bottom:10px">ตั้งค่าหรือแก้ไขยอดให้ตรงกับในธนาคาร</div>
+      <div style="display:flex;gap:8px">
+        <input id="sv-manual-bal" type="number" placeholder="ยอดเงินปัจจุบัน" style="margin:0;flex:1">
+        <button onclick="setManualBalance()" style="padding:11px 16px;border-radius:10px;background:#22c55e;color:#fff;font-weight:700;font-size:14px;flex-shrink:0">ตั้งค่า</button>
+      </div>
+    </div>
+    <div style="font-size:13px;color:#666;margin-bottom:8px">รายการล่าสุด</div>
+    <div id="sv-recent"></div>
+  </div>
+  <div id="sv-add" class="view">
+    <div style="font-size:15px;font-weight:600;margin-bottom:12px">เพิ่ม / ถอน Saving</div>
+    <div class="card">
+      <div class="seg">
+        <button id="sv-in-btn" class="on" onclick="setSVType('in')">+ เพิ่มเงินเก็บ</button>
+        <button id="sv-out-btn" onclick="setSVType('out')">- ถอนใช้จ่าย</button>
+      </div>
+      <div class="lbl">รายละเอียด</div>
+      <input id="sv-name" placeholder="เช่น เก็บประจำเดือน, ซื้อคอม">
+      <div class="lbl">จำนวนเงิน</div>
+      <input id="sv-amt" class="big-inp" type="number" placeholder="0" inputmode="decimal">
+      <div class="quick">
+        <button onclick="svqa(500)">500</button><button onclick="svqa(1000)">1,000</button>
+        <button onclick="svqa(2000)">2,000</button><button onclick="svqa(5000)">5,000</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="lbl" style="margin:0">วันที่</div>
+        <button id="sv-date-toggle" onclick="toggleSVDate()" style="background:#0f0f13;color:#888;font-size:12px;padding:5px 12px;border-radius:99px;border:1px solid #2a2a35">วันนี้ ▾</button>
+      </div>
+      <div id="sv-date-wrap" style="display:none;margin-bottom:10px">
+        <input id="sv-date" type="date" style="margin-bottom:0">
+      </div>
+      <button id="sv-add-btn" class="main-btn" onclick="addSVTx()" style="background:#22c55e">✓ บันทึก</button>
+    </div>
+  </div>
+  <div id="sv-hist" class="view">
+    <div style="font-size:15px;font-weight:600;margin-bottom:12px">ประวัติ Saving</div>
+    <div id="sv-hist-list"></div>
+  </div>
+  <div id="sv-goal" class="view">
+    <div style="font-size:15px;font-weight:600;margin-bottom:12px">🎯 เป้าหมายการเก็บ</div>
+    <div class="card">
+      <div class="lbl">ชื่อเป้าหมาย</div>
+      <input id="g-name" placeholder="เช่น ซื้อ iPad">
+      <div class="lbl">จำนวนเงินเป้าหมาย</div>
+      <input id="g-amt" class="big-inp" type="number" placeholder="0" inputmode="decimal">
+      <button class="main-btn" onclick="setGoal()" style="background:#22c55e">✓ ตั้งเป้าหมาย</button>
+    </div>
+    <div id="goal-display"></div>
+  </div>
+  <div id="sv-export" class="view">
+    <div style="font-size:15px;font-weight:600;margin-bottom:12px">📤 Export Saving</div>
+    <div class="card">
+      <div class="seg">
+        <button class="on" id="sve-all-btn" onclick="setSVExp('all')">ทั้งหมด</button>
+        <button id="sve-month-btn" onclick="setSVExp('month')">เดือนนี้</button>
+      </div>
+      <button class="main-btn" onclick="generateSVExport()" style="background:#22c55e">📋 สร้าง & Copy</button>
+    </div>
+    <div id="sv-exp-preview"></div>
+  </div>
+</div>
+
+<script>
+var VERSION="v3.0";
+var CHANGELOG=[
+  "Carry กิน: คำนวณอัตโนมัติทุกวัน ไม่ต้องกดปิดวัน",
+  "นำปุ่มซื้อเผื่อล่วงหน้าออก (ลดความซับซ้อน)",
+  "เพิ่มปุ่ม Undo ยกเลิกการกระทำล่าสุดได้",
+  "เพิ่มหน้า 🔁 รายการประจำ ตั้งล่วงหน้าแล้วกดเพิ่มเข้า monthly ทีเดียว",
+  "Saving: แก้ยอดเงินในธนาคารได้โดยตรง + Export saving",
+  "ยืมเงิน: หักจากยอด + กด × ยกเลิกได้"
+];
+
+function loadState(){
+  try{ return JSON.parse(localStorage.getItem("bdg6")||"null")||newState(); }
+  catch(e){ return newState(); }
+}
+function newState(){
+  return {
+    tx:[],loans:[],inc:[],totalIncome:11000,
+    cats:[
+      {key:"gin",label:"🍚 กิน",budget:4800,color:"#f97316",daily:160},
+      {key:"keb",label:"💰 เก็บ",budget:2000,color:"#22c55e"},
+      {key:"fum",label:"✨ ฟุ่ม",budget:1500,color:"#a855f7"},
+      {key:"lng",label:"📈 ลง",budget:1500,color:"#3b82f6"},
+      {key:"sr", label:"🏠 ส่วนรวม",budget:500,color:"#ec4899"},
+      {key:"hai",label:"🤍 ให้",budget:700,color:"#14b8a6"}
+    ],
+    recur:[],archives:[],
+    saving:{balance:0,tx:[],goal:null}
+  };
+}
+var S=loadState();
+if(!S.saving) S.saving={balance:0,tx:[],goal:null};
+if(!S.cats) S.cats=newState().cats;
+if(!S.archives) S.archives=[];
+if(!S.totalIncome) S.totalIncome=11000;
+if(!S.recur) S.recur=[];
+
+// undo stack
+var undoStack=[];
+var undoTimer=null;
+
+var selCat="gin",loanT="out";
+var showDatePicker=false,showSVDate=false,svType="in",svExpMode="all";
+var currentTop="monthly";
+
+function save(){ try{ localStorage.setItem("bdg6",JSON.stringify(S)); }catch(e){} }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function isoToDisp(iso){
+  if(!iso) return "";
+  var p=iso.split("-");
+  return parseInt(p[2])+"/"+(parseInt(p[1]))+"/"+(parseInt(p[0])-543).toString().slice(-2);
+}
+function getCat(k){ return S.cats.find(function(c){return c.key===k;})||{budget:0,color:"#666",label:k}; }
+function spent(k){ return S.tx.filter(function(t){return t.cat===k;}).reduce(function(s,t){return s+t.amount;},0); }
+function remAmt(k){ return getCat(k).budget-spent(k); }
+function totalSpent(){ return S.cats.reduce(function(s,c){return s+spent(c.key);},0); }
+function loanSpent(){ return S.loans.filter(function(l){return l.type==="out"&&!l.cancelled;}).reduce(function(s,l){return s+l.amount;},0); }
+function extraTot(){ return S.inc.reduce(function(s,i){return s+i.amount;},0); }
+function totalInc(){ return S.totalIncome+extraTot(); }
+function svBalance(){ return S.saving.balance; }
+function svThisMonth(){
+  var ym=todayISO().slice(0,7);
+  return S.saving.tx.filter(function(t){return (t.dateKey||"").slice(0,7)===ym;})
+    .reduce(function(s,t){return s+(t.type==="in"?t.amount:-t.amount);},0);
+}
+function kebSpentThisMonth(){
+  var ym=todayISO().slice(0,7);
+  return S.tx.filter(function(t){return t.cat==="keb"&&(t.dateKey||"").slice(0,7)===ym;})
+    .reduce(function(s,t){return s+t.amount;},0);
+}
+
+// AUTO CARRY: compute today's effective budget for กิน
+function computeGinCarry(){
+  var daily=getCat("gin").daily||160;
+  // group gin tx by date
+  var groups={};
+  S.tx.filter(function(t){return t.cat==="gin";}).forEach(function(t){
+    var dk=t.dateKey||todayISO();
+    if(!groups[dk]) groups[dk]=0;
+    groups[dk]+=t.amount;
+  });
+  var today=todayISO();
+  // get all dates in order
+  var dates=Object.keys(groups).sort();
+  var carry=0;
+  dates.forEach(function(dk){
+    if(dk<today){
+      var daySpent=groups[dk]||0;
+      var dayBudget=daily+carry;
+      carry=dayBudget-daySpent; // positive=saved, negative=overspent
+    }
+  });
+  return carry;
+}
+function todayGinBudget(){ return (getCat("gin").daily||160)+computeGinCarry(); }
+function todayGinSpent(){
+  return S.tx.filter(function(t){return t.cat==="gin"&&t.dateKey===todayISO();})
+    .reduce(function(s,t){return s+t.amount;},0);
+}
+
+function toast(msg,col){
+  var el=document.getElementById("toast");
+  el.textContent=msg; el.style.background=col||"#22c55e"; el.style.opacity="1";
+  clearTimeout(el._t); el._t=setTimeout(function(){el.style.opacity="0";},2400);
+}
+
+// UNDO
+function pushUndo(desc, rollback){
+  undoStack.push({desc:desc,fn:rollback});
+  if(undoStack.length>20) undoStack.shift();
+  showUndoBar(desc);
+}
+function showUndoBar(desc){
+  var bar=document.getElementById("undo-bar");
+  document.getElementById("undo-msg").textContent=desc;
+  bar.style.display="flex";
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(function(){ bar.style.display="none"; },5000);
+}
+function undo(){
+  if(undoStack.length===0) return;
+  var last=undoStack.pop();
+  last.fn(); save(); render();
+  document.getElementById("undo-bar").style.display="none";
+  toast("↩ ยกเลิก: "+last.desc,"#888");
+}
+
+function showChangelog(){
+  var html='<div style="font-size:16px;font-weight:700;margin-bottom:4px">ⓘ อัปเดต '+VERSION+'</div>'
+    +'<div style="font-size:12px;color:#555;margin-bottom:14px">สิ่งที่เปลี่ยนแปลง</div>';
+  CHANGELOG.forEach(function(c,i){
+    html+='<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;padding:10px;background:#0f0f1388;border-radius:10px;border-left:3px solid #22c55e">'
+      +'<span style="font-size:12px;font-weight:700;color:#22c55e;flex-shrink:0">'+(i+1)+'</span>'
+      +'<span style="font-size:13px;line-height:1.5">'+c+'</span></div>';
+  });
+  html+='<button onclick="closeModal()" style="width:100%;padding:12px;border-radius:12px;background:#f0ede8;color:#0f0f13;font-weight:700;font-size:15px;margin-top:6px">ปิด</button>';
+  document.getElementById("modal-content").innerHTML=html;
+  document.getElementById("modal-bg").classList.add("on");
+}
+
+function switchTop(name,btn){
+  currentTop=name;
+  document.querySelectorAll(".top-tab").forEach(function(b){b.classList.remove("on");});
+  btn.classList.add("on");
+  document.getElementById("section-monthly").style.display=name==="monthly"?"block":"none";
+  document.getElementById("section-saving").style.display=name==="saving"?"block":"none";
+  render();
+}
+function goM(id,btn){
+  document.querySelectorAll("#section-monthly .view").forEach(function(v){v.classList.remove("on");});
+  document.querySelectorAll("#nav-monthly button").forEach(function(b){b.classList.remove("on");});
+  document.getElementById(id).classList.add("on"); btn.classList.add("on"); render();
+}
+function goSV(id,btn){
+  document.querySelectorAll("#section-saving .view").forEach(function(v){v.classList.remove("on");});
+  document.querySelectorAll("#nav-saving button").forEach(function(b){b.classList.remove("on");});
+  document.getElementById(id).classList.add("on"); btn.classList.add("on"); render();
+}
+
+function qa(v){ document.getElementById("a-amt").value=v; updateSplitLabel(); }
+function svqa(v){ document.getElementById("sv-amt").value=v; }
+function toggleDatePicker(){
+  showDatePicker=!showDatePicker;
+  document.getElementById("date-picker-wrap").style.display=showDatePicker?"block":"none";
+  document.getElementById("date-toggle").textContent=showDatePicker?"ยกเลิก ✕":"วันนี้ ▾";
+  if(showDatePicker&&!document.getElementById("a-date").value) document.getElementById("a-date").value=todayISO();
+}
+function getSelDate(){ return showDatePicker?(document.getElementById("a-date").value||todayISO()):todayISO(); }
+function toggleSVDate(){
+  showSVDate=!showSVDate;
+  document.getElementById("sv-date-wrap").style.display=showSVDate?"block":"none";
+  document.getElementById("sv-date-toggle").textContent=showSVDate?"ยกเลิก ✕":"วันนี้ ▾";
+  if(showSVDate&&!document.getElementById("sv-date").value) document.getElementById("sv-date").value=todayISO();
+}
+function getSVDate(){ return showSVDate?(document.getElementById("sv-date").value||todayISO()):todayISO(); }
+function setSVType(t){
+  svType=t;
+  document.getElementById("sv-in-btn").classList.toggle("on",t==="in");
+  document.getElementById("sv-out-btn").classList.toggle("on",t==="out");
+  document.getElementById("sv-add-btn").style.background=t==="in"?"#22c55e":"#ef4444";
+  document.getElementById("sv-add-btn").textContent=t==="in"?"✓ บันทึกเพิ่มเงิน":"✓ บันทึกถอนเงิน";
+}
+function setSVExp(m){
+  svExpMode=m;
+  document.getElementById("sve-all-btn").classList.toggle("on",m==="all");
+  document.getElementById("sve-month-btn").classList.toggle("on",m==="month");
+}
+function toggleSplit(){
+  var on=document.getElementById("split-check").checked;
+  document.getElementById("split-detail").style.display=on?"block":"none";
+  updateSplitLabel();
+}
+function updateSplitLabel(){
+  if(!document.getElementById("split-check")||!document.getElementById("split-check").checked) return;
+  var amt=parseFloat(document.getElementById("a-amt").value)||0;
+  var pct=parseInt(document.getElementById("split-pct").value)||50;
+  document.getElementById("split-lbl").textContent=pct+"% → "+Math.round(amt*pct/100);
+}
+function moveToSaving(catKey){
+  var r=remAmt(catKey);
+  if(r<=0){ toast("ไม่มีเงินเหลือ","#ef4444"); return; }
+  if(!confirm("โอน "+r.toLocaleString()+" บาทที่เหลือใน "+getCat(catKey).label+" เข้า Saving?")) return;
+  var snap=JSON.stringify(S);
+  S.tx.unshift({id:Date.now(),cat:catKey,name:"โอนเข้า Saving",amount:r,dateKey:todayISO()});
+  S.saving.tx.unshift({id:Date.now()+1,name:"รับจาก "+getCat(catKey).label,amount:r,type:"in",dateKey:todayISO()});
+  S.saving.balance+=r;
+  save(); render();
+  pushUndo("โอน "+r+" เข้า Saving",function(){ S=JSON.parse(snap); });
+  toast("✓ โอน "+r.toLocaleString()+" เข้า Saving","#22c55e");
+}
+
+// RENDER
+function render(){
+  if(currentTop==="monthly") renderMonthly();
+  else renderSaving();
+}
+
+function renderMonthly(){
+  var ts=totalSpent(),ls=loanSpent(),ti=totalInc(),et=extraTot();
+  var used=ts+ls;
+  document.getElementById("h-rem").textContent="฿"+(ti-used).toLocaleString();
+  document.getElementById("h-sub").textContent="ใช้ไป "+ts.toLocaleString()+(ls>0?" + ยืม "+ls.toLocaleString():"")+" / "+ti.toLocaleString();
+  var pct=Math.min(100,(used/ti)*100);
+  var hb=document.getElementById("h-bar"); hb.style.width=pct+"%";
+  hb.style.background=pct>90?"#ef4444":"linear-gradient(90deg,#f97316,#a855f7)";
+  var hib=document.getElementById("h-inc");
+  if(et>0){ hib.style.display="block"; document.getElementById("h-inc-amt").textContent="+"+et.toLocaleString(); }
+  else hib.style.display="none";
+
+  // กิน auto carry
+  var db=todayGinBudget(), gs=todayGinSpent(), diff=db-gs;
+  var carry=computeGinCarry();
+  document.getElementById("d-s").textContent=gs.toFixed(0);
+  document.getElementById("d-b").textContent=db.toFixed(0);
+  document.getElementById("d-diff").textContent=(diff>=0?"+":"")+diff.toFixed(0);
+  document.getElementById("d-diff").style.color=diff>=0?"#22c55e":"#ef4444";
+  document.getElementById("d-lbl").textContent=diff>=0?"เหลือวันนี้":"เกินวันนี้";
+  var cl=document.getElementById("d-carry");
+  cl.textContent=carry!==0?"carry จากเมื่อวาน "+(carry>0?"+":"")+carry.toFixed(0)+" บาท":"";
+  cl.style.color=carry>=0?"#22c55e":"#ef4444";
+  document.getElementById("d-bar").style.width=Math.min(100,(gs/Math.max(1,db))*100)+"%";
+  document.getElementById("d-bar").style.background=diff<0?"#ef4444":"#f97316";
+
+  // dash cats
+  var dc=document.getElementById("dc"); dc.innerHTML="";
+  S.cats.filter(function(c){return c.key!=="gin";}).forEach(function(cat){
+    var s=spent(cat.key),r=remAmt(cat.key),p=Math.min(100,(s/cat.budget)*100);
+    var svTag=cat.key==="keb"?'<div style="font-size:10px;color:#22c55e;margin-top:3px">Saving: '+svBalance().toLocaleString()+'</div>':'';
+    var moveBtn=r>0?'<button onclick="moveToSaving(\''+cat.key+'\')" style="margin-top:8px;width:100%;padding:5px;border-radius:8px;background:#22c55e18;color:#22c55e;font-size:11px;font-weight:600;border:1px solid #22c55e30">→ Saving '+r.toLocaleString()+'</button>':'';
+    dc.innerHTML+='<div style="background:#1e1e28;border-radius:14px;padding:14px;border:1px solid '+cat.color+'18">'
+      +'<div style="font-size:13px;margin-bottom:7px">'+cat.label+'</div>'
+      +'<div style="font-size:20px;font-weight:700">'+r.toLocaleString()+'</div>'
+      +'<div style="font-size:11px;color:#555;margin-bottom:7px">เหลือ / '+cat.budget.toLocaleString()+'</div>'
+      +'<div class="bar-wrap"><div class="bar" style="width:'+p+'%;background:'+(p>90?"#ef4444":cat.color)+'"></div></div>'
+      +svTag+moveBtn+'</div>';
+  });
+
+  // pending loans
+  var pend=S.loans.filter(function(l){return l.type==="out"&&!l.cancelled&&!l.settled;});
+  var pb=document.getElementById("pend"),pl=document.getElementById("pend-list");
+  if(pend.length>0){
+    pb.style.display="block"; pl.innerHTML="";
+    pend.forEach(function(l){
+      pl.innerHTML+='<div class="row" style="border:1px solid #f9731620">'
+        +'<div><div style="font-size:14px">'+l.name+'</div><div style="font-size:11px;color:#555">ยืมออก · '+isoToDisp(l.dateKey||"")+'</div></div>'
+        +'<div style="display:flex;align-items:center;gap:8px">'
+        +'<span style="font-size:15px;font-weight:700;color:#f97316">-'+l.amount.toLocaleString()+'</span>'
+        +'<button style="background:#22c55e18;color:#22c55e;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:600" onclick="settle('+l.id+')">คืนแล้ว</button>'
+        +'<button class="del" onclick="cancelLoan('+l.id+')">×</button>'
+        +'</div></div>';
+    });
+  } else pb.style.display="none";
+
+  // recurring dues today
+  var today=new Date(), todayDay=today.getDate();
+  var dues=S.recur.filter(function(r){return r.dueDay===todayDay;});
+  if(dues.length>0&&document.getElementById("m-dash").classList.contains("on")){
+    var dueEl=document.getElementById("recur-dues");
+    if(!dueEl){
+      var d=document.createElement("div");
+      d.id="recur-dues"; d.style.marginBottom="10px";
+      document.getElementById("m-dash").insertBefore(d,document.getElementById("m-dash").firstChild);
+      dueEl=d;
+    }
+    var dh='<div style="background:#6366f118;border:1px solid #6366f133;border-radius:14px;padding:12px;margin-bottom:12px">'
+      +'<div style="font-size:13px;color:#a5b4fc;font-weight:600;margin-bottom:8px">🔁 ครบกำหนดวันนี้</div>';
+    dues.forEach(function(r){
+      dh+='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+        +'<div><div style="font-size:14px">'+r.name+'</div><div style="font-size:11px;color:#555">'+getCat(r.cat).label+'</div></div>'
+        +'<div style="display:flex;align-items:center;gap:8px">'
+        +'<span style="font-size:15px;font-weight:600">'+r.amount+'</span>'
+        +'<button onclick="addRecurNow(\''+r.id+'\')" style="background:#6366f1;color:#fff;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:600">+ เพิ่ม</button>'
+        +'</div></div>';
+    });
+    dh+='</div>'; dueEl.innerHTML=dh;
+  }
+
+  // cat grid
+  var cg=document.getElementById("cg"); cg.innerHTML="";
+  S.cats.forEach(function(cat){
+    var r=remAmt(cat.key),sel=cat.key===selCat;
+    cg.innerHTML+='<button class="cat-btn" onclick="pickCat(\''+cat.key+'\')" '
+      +'style="background:'+(sel?cat.color+'28':'#1e1e28')+';border-color:'+(sel?cat.color:'transparent')+';color:'+(sel?cat.color:'#666')+'">'
+      +cat.label+'<div class="rem">'+r.toLocaleString()+'</div></button>';
+  });
+  document.getElementById("a-btn").style.background=getCat(selCat).color||"#f97316";
+  document.getElementById("split-wrap").style.display=selCat==="keb"?"block":"none";
+
+  var rec=S.tx.filter(function(t){return t.cat===selCat;}).slice(0,6);
+  var rl=document.getElementById("recent"); rl.innerHTML="";
+  if(rec.length>0){
+    rl.innerHTML='<div style="font-size:12px;color:#555;margin-bottom:7px;margin-top:4px">ล่าสุด</div>';
+    rec.forEach(function(t){
+      rl.innerHTML+='<div class="row"><div><div style="font-size:14px">'+t.name+'</div><div style="font-size:11px;color:#555">'+isoToDisp(t.dateKey)+'</div></div>'
+        +'<div style="display:flex;align-items:center;gap:8px"><span style="font-size:15px;font-weight:600">'+t.amount+'</span>'
+        +'<button class="del" onclick="delTx('+t.id+')">×</button></div></div>';
+    });
+  }
+
+  // loans list
+  var ll=document.getElementById("loan-list"); ll.innerHTML="";
+  S.loans.forEach(function(l){
+    var gone=l.settled||l.cancelled;
+    var sc=l.cancelled?"#666":l.type==="out"?"#f97316":"#22c55e";
+    var st=l.cancelled?"ยกเลิก":l.settled?"คืนแล้ว":l.type==="out"?"ยืมออก":"ยืมเข้า";
+    ll.innerHTML+='<div class="row" style="opacity:'+(gone?.4:1)+';border:1px solid '+(gone?"#2a2a35":l.type==="out"?"#f9731620":"#22c55e20")+'">'
+      +'<div><div style="font-size:14px;text-decoration:'+(gone?"line-through":"none")+'">'+l.name+'</div>'
+      +'<div style="font-size:11px;color:#555">'+st+' · '+isoToDisp(l.dateKey||"")+'</div></div>'
+      +'<div style="display:flex;align-items:center;gap:8px">'
+      +'<span style="font-size:15px;font-weight:700;color:'+sc+'">'+(l.type==="out"?"-":"+")+l.amount.toLocaleString()+'</span>'
+      +(!gone&&l.type==="out"?'<button style="background:#22c55e18;color:#22c55e;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:600" onclick="settle('+l.id+')">คืนแล้ว</button>':'')
+      +(!gone?'<button class="del" onclick="cancelLoan('+l.id+')">×</button>':'')
+      +'</div></div>';
+  });
+
+  var et2=extraTot(),itb=document.getElementById("i-total-box");
+  if(et2>0){ itb.style.display="block"; document.getElementById("i-total").textContent="+"+et2.toLocaleString(); }
+  else itb.style.display="none";
+  var il=document.getElementById("inc-list"); il.innerHTML="";
+  S.inc.forEach(function(i){
+    il.innerHTML+='<div class="row"><div><div style="font-size:14px">'+i.name+'</div><div style="font-size:11px;color:#555">'+isoToDisp(i.dateKey||"")+'</div></div>'
+      +'<span style="font-size:15px;font-weight:700;color:#22c55e">+'+i.amount.toLocaleString()+'</span></div>';
+  });
+
+  // recurring list
+  var rcat=document.getElementById("r-cat"); rcat.innerHTML="";
+  S.cats.forEach(function(cat){ rcat.innerHTML+='<option value="'+cat.key+'">'+cat.label+'</option>'; });
+  var rl2=document.getElementById("recur-list"); rl2.innerHTML="";
+  if(S.recur.length===0){ rl2.innerHTML='<div style="text-align:center;color:#444;padding:30px">ยังไม่มีรายการประจำ</div>'; }
+  else{
+    S.recur.forEach(function(r){
+      var cat=getCat(r.cat);
+      rl2.innerHTML+='<div class="row" style="border:1px solid #6366f125">'
+        +'<div><div style="font-size:14px">'+r.name+'</div>'
+        +'<div style="font-size:11px;color:#555">'+cat.label+' · ทุกวันที่ '+r.dueDay+'</div></div>'
+        +'<div style="display:flex;align-items:center;gap:8px">'
+        +'<span style="font-size:15px;font-weight:600">'+r.amount+'</span>'
+        +'<button onclick="addRecurNow(\''+r.id+'\')" style="background:#6366f120;color:#a5b4fc;padding:5px 10px;border-radius:99px;font-size:12px;font-weight:600">+ เพิ่มเดือนนี้</button>'
+        +'<button class="del" onclick="delRecur(\''+r.id+'\')">×</button>'
+        +'</div></div>';
+    });
+  }
+
+  // history
+  var hs=document.getElementById("hist-sum"); hs.innerHTML="";
+  S.cats.forEach(function(cat){
+    var s=spent(cat.key),p=Math.min(100,Math.round((s/cat.budget)*100));
+    hs.innerHTML+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:9px">'
+      +'<div style="width:62px;font-size:13px">'+cat.label.replace(/^\S+\s/,'')+'</div>'
+      +'<div style="flex:1" class="bar-wrap"><div class="bar" style="width:'+p+'%;background:'+(p>100?"#ef4444":cat.color)+'"></div></div>'
+      +'<div style="width:90px;text-align:right;font-size:12px"><b>'+s.toLocaleString()+'</b><span style="color:#555"> /'+cat.budget.toLocaleString()+'</span></div></div>';
+  });
+  var ht=document.getElementById("hist-tx"); ht.innerHTML="";
+  if(S.tx.length===0){ ht.innerHTML='<div style="text-align:center;color:#444;padding:40px">ยังไม่มีรายการ</div>'; return; }
+  var groups={};
+  S.tx.forEach(function(t){ var dk=t.dateKey||""; if(!groups[dk]) groups[dk]=[]; groups[dk].push(t); });
+  Object.keys(groups).sort(function(a,b){return b>a?1:-1;}).forEach(function(dk){
+    var dt=groups[dk].reduce(function(s,t){return s+t.amount;},0);
+    ht.innerHTML+='<div style="font-size:12px;color:#555;margin:12px 0 7px;display:flex;justify-content:space-between"><span>'+isoToDisp(dk)+'</span><span>'+dt.toLocaleString()+'</span></div>';
+    groups[dk].forEach(function(t){
+      var cat=getCat(t.cat);
+      ht.innerHTML+='<div class="row"><div style="display:flex;align-items:center;gap:10px">'
+        +'<div style="width:8px;height:8px;border-radius:50%;background:'+(cat.color||"#666")+';flex-shrink:0"></div>'
+        +'<div><div style="font-size:14px">'+t.name+'</div><div style="font-size:11px;color:#555">'+cat.label+'</div></div></div>'
+        +'<div style="display:flex;align-items:center;gap:8px"><span style="font-size:15px;font-weight:600">'+t.amount+'</span>'
+        +'<button class="del" onclick="delTx('+t.id+')">×</button></div></div>';
+    });
+  });
+}
+
+function renderSaving(){
+  var bal=svBalance(),thisM=svThisMonth();
+  document.getElementById("sv-total").textContent="฿"+bal.toLocaleString();
+  document.getElementById("sv-this-month").textContent=(thisM>=0?"+":"")+thisM.toLocaleString();
+  document.getElementById("sv-this-month").style.color=thisM>=0?"#22c55e":"#ef4444";
+  var gw=document.getElementById("sv-goal-wrap");
+  if(S.saving.goal){
+    gw.style.display="block";
+    var gp=Math.min(100,Math.round((bal/S.saving.goal.amount)*100));
+    document.getElementById("sv-goal-pct").textContent=S.saving.goal.name+" · "+gp+"%";
+    document.getElementById("sv-goal-bar").style.width=gp+"%";
+  } else gw.style.display="none";
+  var kb=getCat("keb").budget,ks=kebSpentThisMonth(),kn=kb-ks;
+  document.getElementById("sv-keb-budget").textContent=kb.toLocaleString();
+  document.getElementById("sv-keb-spent").textContent=ks.toLocaleString();
+  document.getElementById("sv-keb-net").textContent=kn.toLocaleString();
+  document.getElementById("sv-keb-net").style.color=kn>=0?"#22c55e":"#ef4444";
+  document.getElementById("sv-keb-bar").style.width=Math.min(100,Math.round((ks/Math.max(1,kb))*100))+"%";
+  var sr=document.getElementById("sv-recent"); sr.innerHTML="";
+  S.saving.tx.slice(0,6).forEach(function(t){
+    sr.innerHTML+='<div class="row" style="border:1px solid '+(t.type==="in"?"#22c55e20":"#ef444420")+'">'
+      +'<div><div style="font-size:14px">'+t.name+'</div><div style="font-size:11px;color:#555">'+isoToDisp(t.dateKey||"")+'</div></div>'
+      +'<div style="display:flex;align-items:center;gap:8px"><span style="font-size:15px;font-weight:700;color:'+(t.type==="in"?"#22c55e":"#ef4444")+'">'+(t.type==="in"?"+":"-")+t.amount.toLocaleString()+'</span>'
+      +'<button class="del" onclick="delSVTx('+t.id+')">×</button></div></div>';
+  });
+  var sh=document.getElementById("sv-hist-list"); sh.innerHTML="";
+  if(S.saving.tx.length===0) sh.innerHTML='<div style="text-align:center;color:#444;padding:40px">ยังไม่มีรายการ</div>';
+  else{
+    var rb=svBalance();
+    S.saving.tx.forEach(function(t){
+      sh.innerHTML+='<div class="row" style="border:1px solid '+(t.type==="in"?"#22c55e20":"#ef444420")+'">'
+        +'<div><div style="font-size:14px">'+t.name+'</div><div style="font-size:11px;color:#555">'+isoToDisp(t.dateKey||"")+' · ยอด '+rb.toLocaleString()+'</div></div>'
+        +'<div style="display:flex;align-items:center;gap:8px"><span style="font-size:15px;font-weight:700;color:'+(t.type==="in"?"#22c55e":"#ef4444")+'">'+(t.type==="in"?"+":"-")+t.amount.toLocaleString()+'</span>'
+        +'<button class="del" onclick="delSVTx('+t.id+')">×</button></div></div>';
+      rb-=(t.type==="in"?t.amount:-t.amount);
+    });
+  }
+  var gd=document.getElementById("goal-display"); gd.innerHTML="";
+  if(S.saving.goal){
+    var g=S.saving.goal,gb=svBalance(),gp2=Math.min(100,Math.round((gb/g.amount)*100));
+    gd.innerHTML='<div class="card" style="border:1px solid #22c55e25;margin-top:4px">'
+      +'<div style="font-size:16px;font-weight:700;margin-bottom:4px">🎯 '+g.name+'</div>'
+      +'<div style="font-size:13px;color:#666;margin-bottom:10px">'+gb.toLocaleString()+' / '+g.amount.toLocaleString()+' ('+gp2+'%)</div>'
+      +'<div class="bar-wrap" style="height:10px"><div class="bar" style="height:10px;width:'+gp2+'%;background:#22c55e"></div></div>'
+      +'<div style="font-size:12px;color:#666;margin-top:8px">ยังขาดอีก '+(g.amount-gb).toLocaleString()+'</div>'
+      +'<button onclick="clearGoal()" style="margin-top:10px;background:#ef444420;color:#ef4444;padding:7px 16px;border-radius:99px;font-size:12px;font-weight:600">ลบเป้าหมาย</button>'
+      +'</div>';
+    document.getElementById("g-name").value=g.name;
+    document.getElementById("g-amt").value=g.amount;
+  }
+}
+
+// ACTIONS
+function pickCat(k){
+  selCat=k;
+  if(document.getElementById("split-check")){ document.getElementById("split-check").checked=false; document.getElementById("split-detail").style.display="none"; }
+  render();
+}
+function setLT(t){
+  loanT=t;
+  document.getElementById("lo-btn").classList.toggle("on",t==="out");
+  document.getElementById("li-btn").classList.toggle("on",t==="in");
+  document.getElementById("l-btn").style.background=t==="out"?"#f97316":"#22c55e";
+}
+function addTx(){
+  var name=document.getElementById("a-name").value.trim();
+  var amt=parseFloat(document.getElementById("a-amt").value);
+  if(!name||isNaN(amt)||amt<=0){ toast("กรอกข้อมูลให้ครบด้วยนะ","#ef4444"); return; }
+  var dateKey=getSelDate(), savingAmt=0;
+  if(selCat==="keb"&&document.getElementById("split-check").checked){
+    var pct=parseInt(document.getElementById("split-pct").value)||50;
+    savingAmt=Math.round(amt*pct/100);
+  }
+  var snap=JSON.stringify(S);
+  var newTx={id:Date.now(),cat:selCat,name:name,amount:amt,dateKey:dateKey};
+  S.tx.unshift(newTx);
+  if(savingAmt>0){
+    S.saving.tx.unshift({id:Date.now()+1,name:name+" (auto)",amount:savingAmt,type:"in",dateKey:dateKey});
+    S.saving.balance+=savingAmt;
+  }
+  document.getElementById("a-name").value=""; document.getElementById("a-amt").value="";
+  if(document.getElementById("split-check")){ document.getElementById("split-check").checked=false; document.getElementById("split-detail").style.display="none"; }
+  showDatePicker=false; document.getElementById("date-picker-wrap").style.display="none"; document.getElementById("date-toggle").textContent="วันนี้ ▾";
+  save(); render();
+  pushUndo("เพิ่ม "+name+" "+amt,function(){ S=JSON.parse(snap); });
+  toast("✓ เพิ่ม "+name+" "+amt);
+}
+function delTx(id){
+  var t=S.tx.find(function(x){return x.id===id;}); if(!t) return;
+  var snap=JSON.stringify(S);
+  S.tx=S.tx.filter(function(x){return x.id!==id;});
+  save(); render();
+  pushUndo("ลบ "+t.name+" "+t.amount,function(){ S=JSON.parse(snap); });
+}
+function addLoan(){
+  var name=document.getElementById("l-name").value.trim();
+  var amt=parseFloat(document.getElementById("l-amt").value);
+  if(!name||isNaN(amt)||amt<=0){ toast("กรอกข้อมูลให้ครบด้วยนะ","#ef4444"); return; }
+  var snap=JSON.stringify(S);
+  S.loans.unshift({id:Date.now(),name:name,amount:amt,type:loanT,dateKey:todayISO(),settled:false,cancelled:false});
+  document.getElementById("l-name").value=""; document.getElementById("l-amt").value="";
+  save(); render();
+  pushUndo("ยืม "+name+" "+amt,function(){ S=JSON.parse(snap); });
+  toast("✓ บันทึก"+(loanT==="out"?"ให้ยืม":"ยืม")+" "+amt);
+}
+function settle(id){
+  var snap=JSON.stringify(S);
+  for(var i=0;i<S.loans.length;i++){ if(S.loans[i].id===id) S.loans[i].settled=true; }
+  save(); render();
+  pushUndo("คืนเงิน",function(){ S=JSON.parse(snap); });
+  toast("✓ คืนแล้ว!");
+}
+function cancelLoan(id){
+  var snap=JSON.stringify(S);
+  for(var i=0;i<S.loans.length;i++){ if(S.loans[i].id===id) S.loans[i].cancelled=true; }
+  save(); render();
+  pushUndo("ยกเลิกยืม",function(){ S=JSON.parse(snap); });
+  toast("ยกเลิกแล้ว","#888");
+}
+function addInc(){
+  var name=document.getElementById("i-name").value.trim();
+  var amt=parseFloat(document.getElementById("i-amt").value);
+  if(!name||isNaN(amt)||amt<=0){ toast("กรอกข้อมูลให้ครบด้วยนะ","#ef4444"); return; }
+  var snap=JSON.stringify(S);
+  S.inc.unshift({id:Date.now(),name:name,amount:amt,dateKey:todayISO()});
+  document.getElementById("i-name").value=""; document.getElementById("i-amt").value="";
+  save(); render();
+  pushUndo("รายได้ "+name,function(){ S=JSON.parse(snap); });
+  toast("✓ รายได้เพิ่ม "+amt+" 🎉","#22c55e");
+}
+function addRecur(){
+  var name=document.getElementById("r-name").value.trim();
+  var amt=parseFloat(document.getElementById("r-amt").value);
+  var cat=document.getElementById("r-cat").value;
+  var day=parseInt(document.getElementById("r-day").value);
+  if(!name||isNaN(amt)||amt<=0||isNaN(day)||day<1||day>31){ toast("กรอกข้อมูลให้ครบด้วยนะ","#ef4444"); return; }
+  S.recur.push({id:Date.now().toString(),name:name,amount:amt,cat:cat,dueDay:day});
+  document.getElementById("r-name").value=""; document.getElementById("r-amt").value=""; document.getElementById("r-day").value="";
+  save(); render(); toast("✓ บันทึกรายการประจำแล้ว","#6366f1");
+}
+function addRecurNow(rid){
+  var r=S.recur.find(function(x){return x.id===rid;}); if(!r) return;
+  var snap=JSON.stringify(S);
+  S.tx.unshift({id:Date.now(),cat:r.cat,name:r.name+" (ประจำ)",amount:r.amount,dateKey:todayISO()});
+  save(); render();
+  pushUndo("เพิ่ม "+r.name,function(){ S=JSON.parse(snap); });
+  toast("✓ เพิ่ม "+r.name+" "+r.amount);
+}
+function delRecur(rid){
+  S.recur=S.recur.filter(function(r){return r.id!==rid;}); save(); render();
+}
+function addSVTx(){
+  var name=document.getElementById("sv-name").value.trim();
+  var amt=parseFloat(document.getElementById("sv-amt").value);
+  if(!name||isNaN(amt)||amt<=0){ toast("กรอกข้อมูลให้ครบด้วยนะ","#ef4444"); return; }
+  var dateKey=getSVDate(), snap=JSON.stringify(S);
+  S.saving.tx.unshift({id:Date.now(),name:name,amount:amt,type:svType,dateKey:dateKey});
+  S.saving.balance+=(svType==="in"?amt:-amt);
+  if(S.saving.balance<0) S.saving.balance=0;
+  document.getElementById("sv-name").value=""; document.getElementById("sv-amt").value="";
+  showSVDate=false; document.getElementById("sv-date-wrap").style.display="none"; document.getElementById("sv-date-toggle").textContent="วันนี้ ▾";
+  save(); render();
+  pushUndo((svType==="in"?"เพิ่ม":"ถอน")+" Saving "+amt,function(){ S=JSON.parse(snap); });
+  toast(svType==="in"?"✓ เพิ่ม "+amt+" เข้า Saving 🎉":"✓ ถอน "+amt,svType==="in"?"#22c55e":"#f97316");
+}
+function delSVTx(id){
+  var tx=S.saving.tx.find(function(t){return t.id===id;}); if(!tx) return;
+  var snap=JSON.stringify(S);
+  S.saving.balance-=(tx.type==="in"?tx.amount:-tx.amount);
+  if(S.saving.balance<0) S.saving.balance=0;
+  S.saving.tx=S.saving.tx.filter(function(t){return t.id!==id;});
+  save(); render();
+  pushUndo("ลบ Saving "+tx.name,function(){ S=JSON.parse(snap); });
+}
+function setManualBalance(){
+  var v=parseFloat(document.getElementById("sv-manual-bal").value);
+  if(isNaN(v)||v<0){ toast("กรอกตัวเลขให้ถูกต้อง","#ef4444"); return; }
+  var snap=JSON.stringify(S), old=S.saving.balance;
+  S.saving.balance=v;
+  S.saving.tx.unshift({id:Date.now(),name:"ตั้งค่ายอด (จาก "+old.toLocaleString()+")",amount:Math.abs(v-old),type:v>=old?"in":"out",dateKey:todayISO()});
+  document.getElementById("sv-manual-bal").value="";
+  save(); render();
+  pushUndo("ตั้งยอด Saving",function(){ S=JSON.parse(snap); });
+  toast("✓ ตั้งยอด Saving "+v.toLocaleString()+" แล้ว","#22c55e");
+}
+function setGoal(){
+  var name=document.getElementById("g-name").value.trim();
+  var amt=parseFloat(document.getElementById("g-amt").value);
+  if(!name||isNaN(amt)||amt<=0){ toast("กรอกข้อมูลให้ครบด้วยนะ","#ef4444"); return; }
+  S.saving.goal={name:name,amount:amt}; save(); render(); toast("✓ ตั้งเป้า "+amt.toLocaleString());
+}
+function clearGoal(){ S.saving.goal=null; save(); render(); toast("ลบเป้าหมาย","#888"); }
+
+function generateSVExport(){
+  var ym=todayISO().slice(0,7);
+  var list=svExpMode==="month"?S.saving.tx.filter(function(t){return (t.dateKey||"").slice(0,7)===ym;}):S.saving.tx;
+  var now=new Date(), mn=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+  var t=svExpMode==="month"?"=== Saving "+mn[now.getMonth()]+" "+(now.getFullYear()+543)+" ===\n":"=== Saving ทั้งหมด ===\n";
+  t+="ยอดปัจจุบัน  : "+svBalance().toLocaleString()+"\n";
+  t+="เดือนนี้เก็บ : "+svThisMonth().toLocaleString()+"\n";
+  if(S.saving.goal) t+="เป้าหมาย     : "+S.saving.goal.name+" "+S.saving.goal.amount.toLocaleString()+"\n";
+  t+="\n--- รายการ ---\n";
+  var rb=svBalance();
+  list.forEach(function(tx){
+    t+=isoToDisp(tx.dateKey||"")+" "+(tx.type==="in"?"(+)":"(-)")+" "+tx.amount.toLocaleString()+" "+tx.name+" → "+rb.toLocaleString()+"\n";
+    rb-=(tx.type==="in"?tx.amount:-tx.amount);
+  });
+  var prev=document.getElementById("sv-exp-preview");
+  prev.innerHTML='<textarea readonly style="width:100%;height:260px;background:#0f0f13;border:1px solid #2a2a35;color:#ccc;border-radius:10px;padding:12px;font-size:13px;line-height:1.8;resize:none;font-family:monospace;margin-top:4px">'+t+'</textarea>';
+  if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ toast("✓ Copy แล้ว!"); });
+  else{ var ta=prev.querySelector("textarea"); ta.select(); document.execCommand("copy"); toast("✓ Copy แล้ว!"); }
+}
+
+function openSettings(){
+  var rows=S.cats.map(function(cat){
+    return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">'
+      +'<div style="width:7px;height:7px;border-radius:50%;background:'+cat.color+';flex-shrink:0"></div>'
+      +'<div style="flex:1;font-size:14px">'+cat.label+'</div>'
+      +'<input type="number" id="s-'+cat.key+'" value="'+cat.budget+'" style="width:90px;margin:0;padding:7px 10px;font-size:14px;text-align:right">'
+      +'</div>';
+  }).join("");
+  document.getElementById("modal-content").innerHTML=
+    '<div style="font-size:16px;font-weight:700;margin-bottom:16px">⚙️ ตั้งค่า</div>'
+    +'<div style="font-size:13px;color:#666;margin-bottom:6px">เงินเดือนรวม</div>'
+    +'<input type="number" id="s-total" value="'+S.totalIncome+'" style="margin-bottom:16px;font-size:22px;font-weight:700">'
+    +'<div style="font-size:13px;color:#666;margin-bottom:10px">Budget แต่ละหมวด</div>'+rows
+    +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">'
+    +'<div style="width:7px;height:7px;border-radius:50%;background:#f97316;flex-shrink:0"></div>'
+    +'<div style="flex:1;font-size:14px">กิน / วัน</div>'
+    +'<input type="number" id="s-daily" value="'+(getCat("gin").daily||160)+'" style="width:90px;margin:0;padding:7px 10px;font-size:14px;text-align:right">'
+    +'</div>'
+    +'<div style="border-top:1px solid #2a2a35;margin:12px 0;padding-top:14px">'
+    +'<div style="font-size:13px;color:#666;margin-bottom:10px">💾 สำรอง / กู้คืน</div>'
+    +'<button class="main-btn" onclick="exportData()" style="background:#3b82f6;margin-bottom:8px">📤 Export Backup</button>'
+    +'<label style="display:block;width:100%;padding:13px;border-radius:12px;background:#1e1e28;color:#f0ede8;font-size:15px;font-weight:700;text-align:center;cursor:pointer;border:1px solid #2a2a35;margin-bottom:12px">📥 Import Backup<input type="file" accept=".json" onchange="importData(event)" style="display:none"></label>'
+    +'</div>'
+    +'<button class="main-btn" onclick="saveSettings()" style="background:#f0ede8;color:#0f0f13">✓ บันทึก</button>'
+    +'<button onclick="closeModal()" style="width:100%;padding:11px;border-radius:12px;background:none;color:#666;font-size:14px;margin-top:8px">ยกเลิก</button>';
+  document.getElementById("modal-bg").classList.add("on");
+}
+function saveSettings(){
+  var t=parseFloat(document.getElementById("s-total").value); if(!isNaN(t)&&t>0) S.totalIncome=t;
+  S.cats.forEach(function(cat){
+    var el=document.getElementById("s-"+cat.key); if(el){ var v=parseFloat(el.value); if(!isNaN(v)&&v>=0) cat.budget=v; }
+  });
+  var de=document.getElementById("s-daily"); if(de){ var dv=parseFloat(de.value); if(!isNaN(dv)&&dv>0) getCat("gin").daily=dv; }
+  save(); closeModal(); render(); toast("✓ บันทึกแล้ว!");
+}
+function exportData(){
+  var b=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  var u=URL.createObjectURL(b), a=document.createElement("a");
+  a.href=u; a.download="budget-backup-"+todayISO()+".json"; a.click(); URL.revokeObjectURL(u);
+  toast("✓ Export สำเร็จ!");
+}
+function importData(e){
+  var f=e.target.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(ev){
+    try{
+      var d=JSON.parse(ev.target.result);
+      if(d.tx&&d.cats){ S=d; save(); closeModal(); render(); toast("✓ กู้คืนสำเร็จ! 🎉","#22c55e"); }
+      else toast("ไฟล์ไม่ถูกต้อง","#ef4444");
+    }catch(err){ toast("อ่านไฟล์ไม่ได้","#ef4444"); }
+  };
+  r.readAsText(f);
+}
+function openClose(){
+  var s=buildSummaryText();
+  document.getElementById("modal-content").innerHTML=
+    '<div style="font-size:16px;font-weight:700;margin-bottom:10px">📦 สรุปเดือนนี้</div>'
+    +'<textarea id="summary-box" readonly style="width:100%;height:260px;background:#0f0f13;border:1px solid #2a2a35;color:#ccc;border-radius:10px;padding:12px;font-size:13px;line-height:1.9;resize:none;font-family:monospace;margin-bottom:10px">'+s+'</textarea>'
+    +'<button class="main-btn" onclick="copySummary()" style="background:#3b82f6;margin-bottom:8px">📋 Copy สรุป</button>'
+    +'<button class="main-btn" onclick="exportData()" style="background:#6366f1;margin-bottom:8px">💾 Backup</button>'
+    +'<button class="main-btn" onclick="confirmReset()" style="background:#ef4444;margin-bottom:8px">🔄 ปิดเดือน & เริ่มใหม่</button>'
+    +'<button onclick="closeModal()" style="width:100%;padding:11px;border-radius:12px;background:none;color:#666;font-size:14px">ปิด</button>';
+  document.getElementById("modal-bg").classList.add("on");
+}
+function buildSummaryText(){
+  var now=new Date(), mn=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+  var ti=totalInc(), ts=totalSpent(), et=extraTot(), ls=loanSpent();
+  var t="══════════════════════════\n  สรุป "+mn[now.getMonth()]+" "+(now.getFullYear()+543)+"\n══════════════════════════\n\n";
+  t+="รายได้หลัก    "+S.totalIncome.toLocaleString()+"\n";
+  if(et>0) t+="รายได้เสริม  +"+et.toLocaleString()+"\n";
+  t+="──────────────────────────\nรวมรายได้     "+ti.toLocaleString()+"\n\n";
+  t+="รายจ่ายรวม   "+ts.toLocaleString()+"\n";
+  if(ls>0) t+="ยืมออก       "+ls.toLocaleString()+"\n";
+  t+="──────────────────────────\nคงเหลือ       "+(ti-ts-ls).toLocaleString()+"\n\n";
+  t+="── แต่ละหมวด ──────────────\n";
+  S.cats.forEach(function(c){
+    var s=spent(c.key), r=remAmt(c.key), pct=Math.round((s/c.budget)*100);
+    t+=c.label.replace(/^\S+\s/,'').padEnd(8)+" ใช้ "+s.toLocaleString().padStart(5)+" / "+c.budget.toLocaleString().padStart(5)+" ("+pct+"%)"+(r>0?"  เหลือ "+r.toLocaleString():"")+"\n";
+  });
+  t+="\n── Saving ──────────────────\nยอด Saving   "+svBalance().toLocaleString()+"\nเดือนนี้เก็บ "+svThisMonth().toLocaleString()+"\n";
+  var pl=S.loans.filter(function(l){return l.type==="out"&&!l.settled&&!l.cancelled;});
+  if(pl.length>0){ t+="\n── ค้างอยู่ ────────────────\n"; pl.forEach(function(l){ t+=l.name+" "+l.amount.toLocaleString()+"\n"; }); }
+  t+="\n── รายการ ──────────────────\n";
+  var g={};
+  S.tx.forEach(function(tx){ var dk=tx.dateKey||"?"; if(!g[dk]) g[dk]=[]; g[dk].push(tx); });
+  Object.keys(g).sort().forEach(function(dk){
+    var dt=g[dk].reduce(function(s,tx){return s+tx.amount;},0);
+    t+="\n"+isoToDisp(dk)+"  รวม "+dt+"\n";
+    g[dk].forEach(function(tx){ t+="  "+tx.name.padEnd(14)+" "+tx.amount+"\n"; });
+  });
+  return t;
+}
+function copySummary(){
+  var txt=document.getElementById("summary-box").value;
+  if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ toast("✓ Copy แล้ว!"); });
+  else{ var el=document.getElementById("summary-box"); el.select(); document.execCommand("copy"); toast("✓ Copy แล้ว!"); }
+}
+function confirmReset(){
+  if(!confirm("ยืนยันปิดเดือนนี้?")) return;
+  var kn=getCat("keb").budget-kebSpentThisMonth();
+  if(kn>0){
+    S.saving.tx.unshift({id:Date.now(),name:"เก็บประจำเดือน (auto)",amount:kn,type:"in",dateKey:todayISO()});
+    S.saving.balance+=kn;
+  }
+  S.archives.push({date:new Date().toISOString().slice(0,7),summary:buildSummaryText()});
+  var pending=S.loans.filter(function(l){return !l.settled&&!l.cancelled;});
+  S.tx=[]; S.inc=[]; S.loans=pending;
+  save(); closeModal(); render();
+  toast("✓ เริ่มเดือนใหม่! เก็บ "+kn.toLocaleString()+" เข้า Saving","#22c55e");
+}
+function closeModal(e){
+  if(!e||e.target===document.getElementById("modal-bg"))
+    document.getElementById("modal-bg").classList.remove("on");
+}
+
+render();
+</script>
+</body>
+</html>
